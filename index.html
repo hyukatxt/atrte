@@ -381,7 +381,7 @@
     <div class="panel-head">
       <div>
         <h2>Class settings</h2>
-        <div class="sub">When the day starts and how much grace before a tap counts as late</div>
+        <div class="sub">When class starts, how much grace before a tap counts as late, and when class ends</div>
       </div>
     </div>
     <div class="panel-body">
@@ -394,11 +394,20 @@
           <label for="graceInput">Grace period (minutes)</label>
           <input type="number" id="graceInput" min="0" max="120" value="15" />
         </div>
+        <div class="field">
+          <label for="endTimeInput">Class end time</label>
+          <input type="time" id="endTimeInput" />
+        </div>
         <button class="btn btn-primary btn-sm" id="saveSettingsBtn">Save</button>
         <span class="save-feedback" id="settingsSaved">Saved ✓</span>
       </div>
       <div class="settings-hint" id="cutoffHint">
         Students tapping in after <strong>08:15</strong> will be marked <strong>Late</strong> automatically.
+      </div>
+      <div class="settings-hint" id="absentHint"></div>
+      <div class="reg-actions">
+        <button class="btn btn-ghost btn-sm" id="resendAbsentBtn">Re-send today's absent alerts</button>
+        <span class="settings-hint" id="absentMsg" style="margin:0"></span>
       </div>
     </div>
   </div>
@@ -606,7 +615,8 @@ function initDashboard(){
   let studentsData = {};     // uid -> {name, studentID, ...}
   let todaysScans = {};      // sanitizedUid -> {time, name, studentID, epoch}
   let overrides = {};        // sanitizedUid -> {status, setBy, time}
-  let settings = { startTime: "08:00", graceMinutes: 15 };
+  let settings = { startTime: "08:00", graceMinutes: 15, endTime: "" };
+  let absentAlerts = {};     // /absent_alerts/<today>: sanitizedUid -> time sent, plus done:true
   let connected = false;
 
   function setStatus(isLive){
@@ -627,11 +637,12 @@ function initDashboard(){
   settingsRef.on('value', (snap) => {
     const val = snap.val();
     if (val) {
-      settings = { startTime: val.startTime || "08:00", graceMinutes: (val.graceMinutes ?? 15) };
+      settings = { startTime: val.startTime || "08:00", graceMinutes: (val.graceMinutes ?? 15), endTime: val.endTime || "" };
     }
     if (!settingsLoadedOnce) {
       document.getElementById('startTimeInput').value = settings.startTime;
       document.getElementById('graceInput').value = settings.graceMinutes;
+      document.getElementById('endTimeInput').value = settings.endTime || "";
       settingsLoadedOnce = true;
     }
     updateCutoffHint();
@@ -647,12 +658,22 @@ function initDashboard(){
     const cutM = totalMin % 60;
     const cutoffStr = `${String(cutH).padStart(2,'0')}:${String(cutM).padStart(2,'0')}`;
     hint.innerHTML = `Students tapping in after <strong>${fmtTime12(cutoffStr)}</strong> will be marked <strong>Late</strong> automatically.`;
+
+    const absentHint = document.getElementById('absentHint');
+    const sentCount = Object.keys(absentAlerts).filter(k => k !== 'done').length;
+    let status = '';
+    if (absentAlerts.done) status = ` Today: <strong>${sentCount}</strong> absent alert${sentCount === 1 ? '' : 's'} sent.`;
+    else if (sentCount) status = ` Today: sending… (${sentCount} so far)`;
+    absentHint.innerHTML = settings.endTime
+      ? `At <strong>${fmtTime12(settings.endTime)}</strong>, the scanner texts the saved phone number of every student still <strong>Absent</strong> (Excused students are skipped).${status}`
+      : `Set a <strong>class end time</strong> to text parents of absent students automatically.${status}`;
   }
 
   document.getElementById('saveSettingsBtn').addEventListener('click', () => {
     const startTime = document.getElementById('startTimeInput').value || "08:00";
     const graceMinutes = Math.max(0, Number(document.getElementById('graceInput').value) || 0);
-    settingsRef.set({ startTime, graceMinutes }).then(() => {
+    const endTime = document.getElementById('endTimeInput').value || "";
+    settingsRef.update({ startTime, graceMinutes, endTime }).then(() => {
       const fb = document.getElementById('settingsSaved');
       fb.classList.add('show');
       setTimeout(() => fb.classList.remove('show'), 1500);
@@ -660,6 +681,31 @@ function initDashboard(){
   });
   document.getElementById('startTimeInput').addEventListener('input', updateCutoffHint);
   document.getElementById('graceInput').addEventListener('input', updateCutoffHint);
+
+  // ---- absent alerts: /absent_alerts/<date> (written by the ESP32) ----
+  let absentRef = null;
+  function listenAbsentAlerts(){
+    if (absentRef) absentRef.off();
+    absentRef = db.ref('absent_alerts/' + todayStr());
+    absentRef.on('value', (snap) => {
+      absentAlerts = snap.val() || {};
+      updateCutoffHint();
+    });
+  }
+  listenAbsentAlerts();
+
+  // For demos: clear today's record and tell the scanner to run the absent check again.
+  document.getElementById('resendAbsentBtn').addEventListener('click', () => {
+    if (!confirm("Send today's absent alerts again? Every student still absent gets another SMS.")) return;
+    const msg = document.getElementById('absentMsg');
+    Promise.all([
+      db.ref('absent_alerts/' + todayStr()).remove(),
+      settingsRef.update({ absentReset: String(Date.now()) }),
+    ]).then(() => {
+      msg.textContent = 'OK. The scanner will resend within about a minute (once class end time has passed).';
+      setTimeout(() => { msg.textContent = ''; }, 8000);
+    }).catch(e => { msg.textContent = 'Error: ' + e.message; });
+  });
 
   // ============================================================
   // REGISTER STUDENTS  (writes /students/<uid>, read by the ESP32)
@@ -810,6 +856,7 @@ function initDashboard(){
       document.getElementById('dateHeading').textContent = fmtHeadingDate();
       listenToday();
       listenOverrides();
+      listenAbsentAlerts();
     }
   }, 60000);
 
