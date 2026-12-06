@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Classroom Attendance Monitor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -57,6 +57,7 @@
 
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;}
+  html{scroll-behavior:smooth; -webkit-text-size-adjust:100%;}
   body{
     background:var(--bg);
     color:var(--fg);
@@ -199,9 +200,85 @@
   footer{color:var(--fg-muted); font-size:12px; text-align:center; margin-top:8px;}
   footer a{color:var(--accent);}
 
-  @media (max-width:560px){
-    .panel-head{flex-direction:column; align-items:flex-start;}
-    thead th:nth-child(4), tbody td:nth-child(4){display:none;} /* hide Student ID column on phone */
+  /* ---- bottom tab bar (phones only) ---- */
+  .bottom-nav{display:none;}
+
+  /* ---------------- MOBILE ---------------- */
+  @media (max-width:640px){
+    body{padding-left:max(12px, env(safe-area-inset-left,0px)); padding-right:max(12px, env(safe-area-inset-right,0px));}
+    .wrap{padding-block:14px calc(84px + env(safe-area-inset-bottom,0px));}
+    #loginScreen{align-items:flex-start; padding-block:12vh 40px;}
+
+    header.top{margin-bottom:16px; gap:10px;}
+    .brand h1{font-size:20px;}
+    .top-right{width:100%; justify-content:space-between;}
+    .status-pill{padding:8px 12px; font-size:12.5px;}
+
+    .stat-row{grid-template-columns:repeat(2,1fr); gap:10px; margin-bottom:18px;}
+    .stat{padding:14px;}
+    .stat .num{font-size:24px;}
+    .stat:last-child{grid-column:1/-1;}
+
+    .panel{border-radius:12px; margin-bottom:14px; scroll-margin-top:12px;}
+    .panel-head{flex-direction:column; align-items:stretch; padding:14px;}
+    .panel-body{padding:14px;}
+    .panel-head input[type="search"], .panel-head input[type="date"]{width:100%;}
+
+    /* 16px inputs stop iOS from zooming in on focus; 44px = comfortable tap target */
+    input, select, .field input{font-size:16px !important; min-height:44px;}
+    input[type="search"], input[type="time"], input[type="number"], input[type="date"]{min-width:0;}
+    .btn{min-height:44px; font-size:15px;}
+    .btn-sm{min-height:44px; padding:8px 14px; font-size:14px;}
+    select.status-select{min-height:40px; max-width:55%;}
+
+    .settings-row{gap:12px;}
+    .settings-row .field{flex:1 1 140px; min-width:0;}
+    .settings-row .btn{flex:1 1 100%;}
+    .reg-grid{grid-template-columns:1fr;}
+    .reg-actions .btn{flex:1;}
+
+    /* tables become stacked cards */
+    .scroll-table{overflow-x:visible;}
+    .scroll-table table, .reg-list{display:block;}
+    .scroll-table thead, .reg-list thead{display:none;}
+    .scroll-table tbody, .reg-list tbody{display:block;}
+    .scroll-table tr, .reg-list tr{display:block; padding:12px 14px; border-top:1px solid var(--border);}
+    .scroll-table tbody tr:first-child, .reg-list tbody tr:first-child{border-top:none;}
+    .scroll-table td, .reg-list td{
+      display:flex; justify-content:space-between; align-items:center; gap:12px;
+      padding:4px 0; border:none; text-align:right; font-size:14px;
+    }
+    .scroll-table td::before, .reg-list td[data-label]::before{
+      content:attr(data-label); flex:none; text-align:left;
+      font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--fg-muted); font-weight:600;
+    }
+    .scroll-table td:first-child, .reg-list td:first-child{
+      font-weight:600; font-size:15.5px; justify-content:flex-start; text-align:left; padding-bottom:6px;
+    }
+    .scroll-table td:first-child::before, .reg-list td:first-child::before{display:none;}
+    .scroll-table td.empty{display:block; text-align:center; padding:32px 12px;}
+    .scroll-table td.empty::before{display:none;}
+    tbody tr:hover td{background:none;}
+    .reg-list{margin-top:14px;}
+    .reg-list td .row-actions{width:100%;}
+    .reg-list td .row-actions .btn{flex:1;}
+    .reg-list td:last-child{padding-top:8px;}
+    .reg-list td[colspan]{display:block; text-align:center; color:var(--fg-muted);}
+
+    footer{margin-bottom:8px;}
+
+    .bottom-nav{
+      display:flex; position:fixed; left:0; right:0; bottom:0; z-index:50;
+      background:var(--bg-elevated); border-top:1px solid var(--border);
+      padding:6px max(6px, env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(6px, env(safe-area-inset-left,0px));
+    }
+    .bottom-nav a{
+      flex:1; text-align:center; text-decoration:none; color:var(--fg-muted);
+      font-size:11.5px; font-weight:600; padding:8px 2px; border-radius:8px; min-height:44px;
+      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+    }
+    .bottom-nav a svg{width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
+    .bottom-nav a:active, .bottom-nav a.active{color:var(--accent); background:color-mix(in srgb, var(--accent) 10%, transparent);}
   }
 
   /* ---- Register student ---- */
@@ -215,6 +292,13 @@
   .reg-list th,.reg-list td{padding:8px 10px; text-align:left; border-top:1px solid var(--border);}
   .reg-list th{font-size:12px; color:var(--fg-muted); font-weight:600;}
   .reg-list .row-actions{display:flex; gap:6px;}
+  @media (max-width:640px){
+    .panel .reg-list tr{padding:12px 0; border-top:1px solid var(--border);}
+    .panel .reg-list tbody tr:first-child{border-top:none;}
+    .panel .reg-list td{padding:4px 0; border:none;}
+    .panel .reg-list td:first-child{padding-bottom:6px;}
+    .panel .reg-list td:last-child{padding-top:8px;}
+  }
 </style>
 </head>
 <body>
@@ -256,7 +340,7 @@
 ============================================================ -->
 <div class="wrap" id="dashboard" hidden>
 
-  <header class="top">
+  <header class="top" id="dashTop">
     <div class="brand">
       <span class="eyebrow">Live Attendance</span>
       <h1 id="dateHeading">Loading date…</h1>
@@ -346,7 +430,7 @@
     </div>
   </div>
 
-  <div class="panel">
+  <div class="panel" id="rosterPanel">
     <div class="panel-head">
       <div>
         <h2>Roster</h2>
@@ -366,7 +450,7 @@
     </div>
   </div>
 
-  <div class="panel">
+  <div class="panel" id="logPanel">
     <div class="panel-head">
       <div>
         <h2>Scan log</h2>
@@ -385,7 +469,7 @@
     </div>
   </div>
 
-  <div class="panel">
+  <div class="panel" id="historyPanel">
     <div class="panel-head">
       <div>
         <h2>Attendance history</h2>
@@ -409,6 +493,14 @@
   </div>
 
   <footer>Reads directly from your Firebase Realtime Database. Keep this tab open for live updates.</footer>
+
+  <nav class="bottom-nav" aria-label="Sections">
+    <a href="#dashTop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Home</a>
+    <a href="#rosterPanel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14.4c2 .7 3.5 2.6 3.5 5.6"/></svg>Roster</a>
+    <a href="#registerPanel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="3.5"/><path d="M3 20c0-3.6 3-6 7-6"/><path d="M18 14v6M15 17h6"/></svg>Register</a>
+    <a href="#logPanel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Log</a>
+    <a href="#historyPanel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>History</a>
+  </nav>
 </div>
 
 <!-- Firebase (compat build, simplest for a single static page) -->
@@ -636,9 +728,9 @@ function initDashboard(){
     regListBody.innerHTML = rows.map(([k, v]) => `
       <tr>
         <td>${escapeHtml(v.name)}</td>
-        <td>${escapeHtml(v.studentID || '')}</td>
-        <td class="mono">${escapeHtml(v.phone || '—')}</td>
-        <td class="mono">${escapeHtml(v.uid || k.replace(/_/g, ' '))}</td>
+        <td data-label="Student ID">${escapeHtml(v.studentID || '')}</td>
+        <td class="mono" data-label="Phone">${escapeHtml(v.phone || '—')}</td>
+        <td class="mono" data-label="Card UID">${escapeHtml(v.uid || k.replace(/_/g, ' '))}</td>
         <td><div class="row-actions">
           <button class="btn btn-ghost btn-sm" data-edit="${escapeHtml(k)}">Edit</button>
           <button class="btn btn-ghost btn-sm" data-del="${escapeHtml(k)}">Delete</button>
@@ -782,8 +874,8 @@ function initDashboard(){
       rosterBody.innerHTML = rows.map(r => `
         <tr>
           <td><div class="name-cell"><span>${escapeHtml(r.name)}</span></div></td>
-          <td>${badgeFor(r.status, r.isManual)}</td>
-          <td>
+          <td data-label="Status">${badgeFor(r.status, r.isManual)}</td>
+          <td data-label="Set manually">
             <select class="status-select" data-uid="${escapeHtml(r.uid)}">
               <option value="auto" ${!r.isManual ? 'selected' : ''}>Auto</option>
               <option value="present" ${r.isManual && r.status==='present' ? 'selected' : ''}>Present</option>
@@ -792,8 +884,8 @@ function initDashboard(){
               <option value="excused" ${r.isManual && r.status==='excused' ? 'selected' : ''}>Excused</option>
             </select>
           </td>
-          <td class="mono">${escapeHtml(r.studentID)}</td>
-          <td class="mono">${r.scan ? escapeHtml(r.scan.time) : '—'}</td>
+          <td class="mono" data-label="Student ID">${escapeHtml(r.studentID)}</td>
+          <td class="mono" data-label="Time">${r.scan ? escapeHtml(r.scan.time) : '—'}</td>
         </tr>
       `).join('');
 
@@ -828,9 +920,9 @@ function initDashboard(){
     }
     logBody.innerHTML = entries.map(e => `
       <tr>
-        <td class="mono">${escapeHtml(e.time)}</td>
+        <td class="mono" data-label="Time">${escapeHtml(e.time)}</td>
         <td>${escapeHtml(e.name || 'Unknown')}</td>
-        <td class="mono">${escapeHtml(e.studentID || '—')}</td>
+        <td class="mono" data-label="Student ID">${escapeHtml(e.studentID || '—')}</td>
       </tr>
     `).join('');
   }
@@ -899,9 +991,9 @@ function initDashboard(){
         bodyEl.innerHTML = rows.map(r => `
           <tr>
             <td><div class="name-cell"><span>${escapeHtml(r.name)}</span></div></td>
-            <td>${badgeFor(r.status, r.isManual)}</td>
-            <td class="mono">${escapeHtml(r.studentID)}</td>
-            <td class="mono">${r.scan ? escapeHtml(r.scan.time) : '—'}</td>
+            <td data-label="Status">${badgeFor(r.status, r.isManual)}</td>
+            <td class="mono" data-label="Student ID">${escapeHtml(r.studentID)}</td>
+            <td class="mono" data-label="Time">${r.scan ? escapeHtml(r.scan.time) : '—'}</td>
           </tr>
         `).join('');
       }
